@@ -1,6 +1,6 @@
 use relm4::{factory::FactoryVecDequeGuard, gtk, prelude::*};
 use tracing::warn;
-use wayle_bluetooth::types::agent::PairingRequest;
+use wayle_bluetooth::{core::device::Device, types::agent::PairingRequest};
 use zbus::zvariant::OwnedObjectPath;
 
 use super::{
@@ -124,7 +124,7 @@ impl BluetoothDropdown {
 
             let action_fut = async {
                 match action {
-                    DeviceActionMsg::Connect(_) => device.connect().await,
+                    DeviceActionMsg::Connect(_) => connect_device(&device).await,
                     DeviceActionMsg::Disconnect(_) => device.disconnect().await,
                     DeviceActionMsg::Forget(_) => device.forget().await,
                 }
@@ -311,4 +311,15 @@ fn try_reconcile(
     }
 
     true
+}
+
+/// Pairs and trusts a device before connecting to it, as `bluetoothctl` does.
+async fn connect_device(device: &Device) -> Result<(), wayle_bluetooth::Error> {
+    if !device.paired.get() {
+        device.pair().await?;
+    }
+    if !device.trusted.get() {
+        device.set_trusted(true).await?;
+    }
+    device.connect().await
 }
