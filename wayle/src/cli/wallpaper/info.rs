@@ -16,7 +16,7 @@ pub async fn execute(monitor: Option<String>) -> CliAction {
             .await
             .map_err(|e| format_error("list monitors", e))?,
     };
-   
+
     let cycling = proxy
         .get_is_cycling()
         .await
@@ -44,8 +44,7 @@ pub async fn execute(monitor: Option<String>) -> CliAction {
 
         if wallpaper.is_empty() {
             println!("Current:    (none)");
-        } 
-        else {
+        } else {
             println!("Current:    {wallpaper}");
         }
 
