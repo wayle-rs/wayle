@@ -9,41 +9,49 @@ use crate::cli::CliAction;
 pub async fn execute(monitor: Option<String>) -> CliAction {
     let (_connection, proxy) = connect().await?;
 
-    let monitor_arg = monitor.clone().unwrap_or_default();
-
-    let wallpaper = proxy
-        .wallpaper_for_monitor(monitor_arg.clone())
-        .await
-        .map_err(|e| format_error("get wallpaper", e))?;
-
-    let fit_mode = proxy
-        .get_fit_mode(monitor_arg)
-        .await
-        .map_err(|e| format_error("get fit mode", e))?;
-
+    let mut monitors = match monitor {
+        Some(monitor) => vec![monitor],
+        None => proxy
+            .list_monitors()
+            .await
+            .map_err(|e| format_error("list monitors", e))?,
+    };
+   
     let cycling = proxy
         .get_is_cycling()
         .await
         .map_err(|e| format_error("get cycling state", e))?;
 
-    match &monitor {
-        Some(mon) => {
-            println!("Wallpaper Information ({mon})");
-            println!("-----------------------------");
-        }
-        None => {
-            println!("Wallpaper Information");
-            println!("---------------------");
-        }
+    monitors.sort();
+
+    if monitors.is_empty() {
+        println!("No monitors registered.");
     }
 
-    if wallpaper.is_empty() {
-        println!("Current:    (none)");
-    } else {
-        println!("Current:    {wallpaper}");
+    for monitor in monitors {
+        let wallpaper = proxy
+            .wallpaper_for_monitor(monitor.clone())
+            .await
+            .map_err(|e| format_error("get wallpaper", e))?;
+
+        let fit_mode = proxy
+            .get_fit_mode(monitor.clone())
+            .await
+            .map_err(|e| format_error("get fit mode", e))?;
+
+        println!("Wallpaper Information ({monitor})");
+        println!("-----------------------------");
+
+        if wallpaper.is_empty() {
+            println!("Current:    (none)");
+        } 
+        else {
+            println!("Current:    {wallpaper}");
+        }
+
+        println!("Fit Mode:   {fit_mode}");
     }
 
-    println!("Fit Mode:   {fit_mode}");
     println!(
         "Cycling:    {}",
         if cycling { "active" } else { "inactive" }
